@@ -2,18 +2,19 @@
   "protocol": "luma.cad.platform-profile/1",
   "profile": "pl-luma-01-linux",
   "platform": {
-    "commit": "d3773546150345e0c64a8e58b1a56f3b7eb0ee46",
-    "luma": "c3fc86fc759733f831bc3ac905734ef0cf494e68"
+    "commit": "d48016f04a1cb7800de054b4640786e5a651e4d6",
+    "core": "089433dec5ba5e092a3ab0310765938220c458c6",
+    "luma": "d09a20b9577161ca1adb9e8adde0bafc03410ac4"
   },
   "providers": {
     "core": {
       "repository": "https://github.com/maxmurtazin/living-ir-core",
-      "commit": "089433dec5ba5e092a3ab0310765938220c458c6",
+      "commit": "37e8391124689e99c917839c7bf16e42df44aa57",
       "role": "http-authority",
       "inputs": {
         "Cargo.lock": "sha256:9b1cc3318b817231a73dadbc6821be777a2387bea5fbb5c27d5e8e2b4fe5f92a",
         "rust-toolchain.toml": "sha256:7458b2d74495e6fb1c1edeea4d5a793705476431dadb60627187111f91441e13",
-        "docs/api/openapi.json": "sha256:19d2fd841a528e6c1d99bf4f0c6c7ce99bfea0892b8709390730ad74cc727867",
+        "docs/api/openapi.json": "sha256:1d24f349f4b499223c80c25bbafe67b0747d228216cf8dfab2d35976b9d8aae3",
         "docs/api/API-05-LUMA-MCP.md": "sha256:2471d7156d428daf0f88fa384b24fc800b7bc55b6e3e14947c7b01b0df406fdc",
         "sdk/typescript/package-lock.json": "sha256:67b08dd38797598e627b9ef0af0e56c9c5db5f20a950059433fda950c37a3f51",
         "server/col1a/bun.lock": "sha256:e3f5e0939b15c0a1413c9c0e2e0d1aa577672b03c9d43f144e7f2f9ad1b6153e",
@@ -31,9 +32,14 @@
         "frontend/e3a/package-lock.json": "sha256:2915275436f5131aadc836f74d04d3c43a1bf97b1de3fbecb94e8e838d8a3635",
         "frontend/e3a/src/transport.ts": "sha256:72ad0effdaaac7413f0001d6d272ae877be1ba96ee61ee8f10f99c04d8b103cf",
         "crates/living-cad-viewer/src/http.rs": "sha256:4123ade4ed90f32b6cbef5872078c9a941671932d63380f4aed70a9cfe72851e",
-        "scripts/api-0.2/check-contracts.py": "sha256:05a785d568c36414d5ccc5a5d72ecd08551a4c6fdd88c140794d31913d798a3e"
+        "scripts/api-0.2/check-contracts.py": "sha256:bc1d86b32f59dfce162c0e4da617634ae61ec1c46e701404708a5423b2dc7728",
+        "docs/api/openapi.yaml": "sha256:0f35981cec3f3b040892620ee47eec130194d17573148ce5e3acad9d1b710cef",
+        "docs/api/wire-v1.snapshot.json": "sha256:3a18bc9233d0afdcef6e1070a343ff6d84e09c1773f60e9cd71e4c9b83c8272a",
+        "scripts/api-0.2/smoke-brep-publications.mjs": "sha256:d7143341ff007b40bfae6491cc37f22a26de8ab0badef2c97e70762f1307c4b2",
+        "scripts/verify-api-docs.mjs": "sha256:1d3a52c55a568401a4e2b89fb8e4310d5dd405741b1efb8ae9f1cfac8ce9a563",
+        "scripts/api-0.4/check-compatibility.py": "sha256:69b3ea6482445b22f00a4f647a3b8df517677ea0f2c40f70ae87183e85aaf8b8"
       },
-      "build_fingerprint": "sha256:3e5386fc063472177fe194221013fb2c39d91d8cab216163a48926e357adfce6"
+      "build_fingerprint": "sha256:dc5fcd809e8022164c02dec9ca09951ebad758dbac46aecdd47f5fbc260cf41c"
     },
     "view": {
       "repository": "https://github.com/maxmurtazin/living-ir-view",
@@ -90,9 +96,9 @@
       "tools/cad/test-platform-http.mjs": "sha256:2a3b94965ca5f5a2c1273e21e0c5fbddb12c843c02b532717054bd0880de1a1c",
       "tools/cad/pl-luma-01-core-test.patch": "sha256:5efe28024ed64a88c84117ef5b381bde997629cd2ffea72b3661815e6efac043",
       "tools/cad/test-platform-tunnel.mjs": "sha256:aff55ee51af710e6c257afc9a2dc199e4cb8b24b8688633b539b7815e8a47df2",
-      "tools/cad/run-platform-profile.sh": "sha256:4197c32e818c123f03415c46667bc3ca18729a01a846d2938e7b22fa253158b4",
-      "tools/cad/check-platform-profile.py": "sha256:450aa32aaca6ecf9eceb8d97296a8a501e6492ad92e13a27770cb840d4bbdf38"
+      "tools/cad/run-platform-profile.sh": "sha256:5de1ee0506b674324762589a1cfa2931d74ce7a0207bd188cecdf18916e4c481",
+      "tools/cad/check-platform-profile.py": "sha256:685da9c08eb1c7607080dc13ba0844a769ca6b9d31bd18f80903138278f60514"
     },
-    "build_fingerprint": "sha256:661d82b370daf5518d5eac2511a85cbd121f8c7235e182e09b5657f61b1862af"
+    "build_fingerprint": "sha256:71a9c098f28bd4f333996a2ee761fe1b000dea547d7eb15c8561f61173cc9937"
   }
 }

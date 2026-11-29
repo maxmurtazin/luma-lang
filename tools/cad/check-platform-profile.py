@@ -19,20 +19,37 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args])
 
 
-def verify_platform(platform, source, providers):
-    baseline = source["commit"]
-    lock = load_json(git(platform, "show", f"{baseline}:platform.lock.json"))
+def lock_commits(lock):
     require(lock["schema_version"] == "living-ir.platform.lock/v1", "Unsupported Platform lock")
     commits = {row["path"]: row["commit"] for row in lock["modules"]}
     require(len(commits) == len(lock["modules"]), "Duplicate Platform module path")
+    return commits
+
+
+def verify_platform(platform, source, providers):
+    baseline = source["commit"]
+    git(platform, "merge-base", "--is-ancestor", baseline, "HEAD")
     expected = {MODULES[name]: row["commit"] for name, row in providers.items()}
-    expected["luma-lang"] = source["luma"]
-    for module, commit in expected.items():
+    pinned = {**expected, "living-ir-core": source["core"], "luma-lang": source["luma"]}
+    baseline_commits = lock_commits(load_json(git(platform, "show", f"{baseline}:platform.lock.json")))
+    for module, commit in pinned.items():
         path = f"modules/{module}"
         want = f"160000 commit {commit}\t{path}"
         require(git(platform, "ls-tree", baseline, "--", path).decode().strip() == want,
-                f"Platform Gitlink mismatch: {path}")
-        require(commits.get(path) == commit, f"Platform lock mismatch: {path}")
+                f"Baseline Platform Gitlink mismatch: {path}")
+        require(baseline_commits.get(path) == commit, f"Baseline Platform lock mismatch: {path}")
+
+    # Verify the proposed index or a committed checkout without embedding either
+    # repository's future commit ID in the other repository's manifest.
+    git(platform, "diff", "--quiet", "--", "platform.lock.json")
+    expected["luma-lang"] = git(ROOT, "rev-parse", "HEAD").decode().strip()
+    proposed = lock_commits(load_json(git(platform, "show", ":platform.lock.json")))
+    for module, commit in expected.items():
+        path = f"modules/{module}"
+        want = f"160000 {commit} 0\t{path}"
+        require(git(platform, "ls-files", "--stage", "--", path).decode().strip() == want,
+                f"Candidate Platform Gitlink mismatch: {path}")
+        require(proposed.get(path) == commit, f"Candidate Platform lock mismatch: {path}")
 
 
 def verify(profile, platform, checkouts):
@@ -63,7 +80,8 @@ def verify(profile, platform, checkouts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", type=Path, required=True, help="repository containing the Platform baseline")
+    parser.add_argument("--platform", type=Path, required=True,
+                        help="Platform checkout with the candidate lock and Gitlinks staged or committed")
     for name in MODULES:
         parser.add_argument(f"--{name}", type=Path, required=True)
     options = parser.parse_args()

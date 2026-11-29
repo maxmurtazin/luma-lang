@@ -55,5 +55,5 @@ trap - EXIT
 sha256sum "$LIVING_IR_TEST_LUMA" "$CARGO_TARGET_DIR/debug/living-rust-service" \
   "$report/pins.json" "$report/http.json" > "$report/SHA256SUMS"
 # Validate the captured traffic and also report global OpenAPI/route parity.
-python3 -B scripts/api-0.2/check-contracts.py --fixtures "$report/http.json.http.json" \
+python3 -B scripts/api-0.2/check-contracts.py --validate-openapi --fixtures "$report/http.json.http.json" \
   2>&1 | tee "$report/openapi.log"
