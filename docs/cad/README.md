@@ -1,5 +1,7 @@
 # CAD-0 · контракты и совместимость
 
+[Linux-first профиль PL-LUMA-01](pl-luma-01.md)
+
 [Спецификация LCAD-SPEC-001 v1.0](../../spec/cad/Luma-CAD-Development-Specification-v1.0-RU.md) ·
 [Возможности (RU)](capabilities-ru.md) · [Capabilities (EN)](capabilities-en.md) ·
 [Lock](../../luma-cad.lock.json) · [CAD-1 · host API](host-api.md)
