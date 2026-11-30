@@ -1,0 +1,99 @@
+diff --git a/scripts/api-0.4/run-local-tls.mjs b/scripts/api-0.4/run-local-tls.mjs
+--- a/scripts/api-0.4/run-local-tls.mjs
++++ b/scripts/api-0.4/run-local-tls.mjs
+@@ -335,5 +335,5 @@ async function profile(mode, tls, browser) {
+     LIVING_IR_SERVICE_TOKEN: secret(), LIVING_IR_RUST_PORT: String(rustPort),
+     LIVING_IR_GATEWAY_PORT: String(gatewayPort), LIVING_IR_PUBLIC_ORIGIN: proxy.origin,
+-    LIVING_IR_FRONTEND_DIR: join(root, "frontend"), LIVING_IR_ADMIN_KEY: collab ? admin : "",
++    LIVING_IR_FRONTEND_DIR: process.env.LUMA_PLATFORM_FRONTEND || join(root, "frontend"), LIVING_IR_ADMIN_KEY: collab ? admin : "",
+     LIVING_IR_PASSWORD_AUTH: password ? "1" : "0",
+     LIVING_IR_COL2_VIEWER_KEYS: collab ? JSON.stringify({ research: viewer }) : "{}",
+@@ -340,17 +340,28 @@ async function profile(mode, tls, browser) {
+     LIVING_IR_COL2_VIEWERS: collab ? "1" : "0", LIVING_IR_COL2_EDITORS: collab ? "1" : "0",
+   };
+   const children = [];
+-  try {
+-    if (password) {
+-      env.LIVING_IR_AUTH_DB = join(checkpoint, "owner.sqlite3");
+-      await checked(rust, ["--provision-admin"], env, JSON.stringify(credentials));
+-    }
++  async function stop() {
++    for (const item of children) item.child.kill();
++    await Promise.allSettled(children.splice(0).map(item => item.done));
++  }
++  async function start() {
+     children.push(run(rust, [], env), run(bun, ["server/col1a/gateway.ts"], env));
+     for (let attempts = 0; ; attempts++) {
+       if (await readCa(proxy.origin, "/ready", tls.ca) === 200) break;
+       assert.ok(attempts < 200 && children.every(x => x.child.exitCode === null), "Gateway readiness");
+       await delay(100);
+     }
++  }
++  async function restart() {
++    await stop();
++    await start();
++  }
++  try {
++    if (password) {
++      env.LIVING_IR_AUTH_DB = join(checkpoint, "owner.sqlite3");
++      await checked(rust, ["--provision-admin"], env, JSON.stringify(credentials));
++    }
++    await start();
+     assert.equal(await readCa(proxy.origin, "/health", tls.ca, { Host: "unrecognized.test" }), 403);
+     assert.equal(await readCa(proxy.origin, "/health", tls.ca, { Origin: proxy.foreignOrigin }), 403);
+     if (collab) {
+@@ -364,7 +375,7 @@ async function profile(mode, tls, browser) {
+       setDefaultCACertificates([...getCACertificates("default"), tls.ca.toString("utf8")]);
+       const { runIntegration } = await import("../../integrations/api-0.5/tests/live.mjs");
+       proxy.phase("api05");
+-      results.push(await runIntegration({ credentials, proxy, checkpoint, caFile: tls.caFile }));
++      results.push(await runIntegration({ credentials, proxy, checkpoint, restart, caFile: tls.caFile }));
+       return;
+     }
+     if (mode !== "file") {
+@@ -384,8 +395,7 @@ async function profile(mode, tls, browser) {
+     await checked(python, ["scripts/api-0.4/live-python.py", proxy.origin, tls.caFile, access], {}, input);
+     results.push({ mode, node: "PASS", python: "PASS" });
+   } finally {
+-    for (const item of children) item.child.kill();
+-    await Promise.allSettled(children.map(item => item.done));
++    await stop();
+     await proxy.close();
+   }
+ }
+diff --git a/integrations/api-0.5/tests/live.mjs b/integrations/api-0.5/tests/live.mjs
+--- a/integrations/api-0.5/tests/live.mjs
++++ b/integrations/api-0.5/tests/live.mjs
+@@ -3,7 +3,7 @@ import { execFile, execFileSync, spawnSync } from "node:child_process";
+ import { createHash } from "node:crypto";
+ import { readFileSync, writeFileSync } from "node:fs";
+ import { join, resolve } from "node:path";
+-import { fileURLToPath } from "node:url";
++import { fileURLToPath, pathToFileURL } from "node:url";
+ import { promisify } from "node:util";
+ import { Client } from "@modelcontextprotocol/client";
+ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+@@ -28,7 +28,7 @@ function sourceBundle(entry, source) {
+   return { bundle_version: 1, entry, files: { [entry]: source }, source_digest: "sha256:" + hash };
+ }
+-
++
+-export async function runIntegration({ credentials, proxy, checkpoint, caFile }) {
++export async function runIntegration({ credentials, proxy, checkpoint, caFile, restart }) {
+   const luma = resolve(process.env.LIVING_IR_TEST_LUMA);
+   const bundle = resolve(process.env.LIVING_IR_TEST_LUMA_BUNDLE);
+   const compiled = decodeJson(execFileSync(luma, ["cad", "living-ir", bundle, "--mode", "recipe"], { encoding: "utf8" }));
+@@ -164,7 +164,12 @@ export async function runIntegration({ credentials, proxy, checkpoint, caFile })
+     assert.notEqual(editedGraph.sketch.digest, graph.sketch.digest);
+     assert.ok(editedGraph.sketch.elements.some(element => element.id === line.id));
+     assert.equal(proxy.commandCount(), 7);
+-    return { mode: "api05-password-sqlite", result: "PASS", commands: 7,
++    const extension = process.env.LUMA_PLATFORM_HTTP_TEST;
++    const platform = extension ? await (await import(pathToFileURL(extension).href)).testPlatformHttp({
++      credentials, proxy, restart, sdk, policy, LivingIrClient, CommandPolicy, allowed,
++      extrusion, extrusionReceipt: e, lastReceipt: edit,
++    }) : undefined;
++    return { platform, mode: "api05-password-sqlite", result: "PASS", commands: 7,
+       pre_header_disconnects: 1, matching_literal_receipts: 1,
+       recipe_revisions: [s.committed_revision, r.committed_revision, update.committed_revision, e.committed_revision],
+       partial_state_after_rejected_step: r.committed_revision, read_tools: names.length,
