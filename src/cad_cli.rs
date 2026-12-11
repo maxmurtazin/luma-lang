@@ -9,14 +9,18 @@ pub fn run(args: &[String]) -> ExitCode {
     let literal = args
         .first()
         .is_some_and(|command| command == "living-ir-command");
-    let planning = bridge || literal || args.first().is_some_and(|command| command == "plan");
+    let studio = args
+        .first()
+        .is_some_and(|command| command == "living-ir-studio");
+    let planning =
+        bridge || literal || studio || args.first().is_some_and(|command| command == "plan");
     let report = || -> Result<_, (u8, serde_json::Value)> {
         let [command, path, flag, mode] = args else {
             return Err(usage());
         };
         if !matches!(
             command.as_str(),
-            "check" | "plan" | "living-ir" | "living-ir-command"
+            "check" | "plan" | "living-ir" | "living-ir-command" | "living-ir-studio"
         ) || flag != "--mode"
         {
             return Err(usage());
@@ -26,14 +30,15 @@ pub fn run(args: &[String]) -> ExitCode {
             "command" => host::Mode::Command,
             _ => return Err(usage()),
         };
-        if (planning && !literal && mode != host::Mode::Recipe)
-            || (literal && mode != host::Mode::Command)
+        let command_mode = literal || studio;
+        if (planning && !command_mode && mode != host::Mode::Recipe)
+            || (command_mode && mode != host::Mode::Command)
         {
             return Err((
                 3,
                 json!({
                     "code": "UnsupportedCapability",
-                    "message": if literal { "Living IR parameter planning requires command mode" } else { "geometry planning requires recipe mode" },
+                    "message": if command_mode { "Living IR command planning requires command mode" } else { "geometry planning requires recipe mode" },
                 }),
             ));
         }
@@ -94,6 +99,17 @@ pub fn run(args: &[String]) -> ExitCode {
                 json!({"code": if literal { "UnsupportedLivingIrCommand" } else { "UnsupportedLivingIrRecipe" }, "message": message}),
             ),
         };
+        if studio {
+            let request: luma::studio::Input =
+                serde_json::from_slice(&input).map_err(decode_failure)?;
+            let bundle = request.source.admit().map_err(describe_failure)?;
+            return luma::studio::prepare(&bundle, request.context).map_err(|error| match error {
+                luma::studio::StudioError::Execution(failure) => describe_failure(failure),
+                luma::studio::StudioError::Command(error) => {
+                    (3, json!({"code": error.code, "message": error.message}))
+                }
+            });
+        }
         if literal {
             let request: luma::living_ir::CommandInput =
                 serde_json::from_slice(&input).map_err(decode_failure)?;
@@ -145,7 +161,9 @@ pub fn run(args: &[String]) -> ExitCode {
         };
         Ok(json!({ "valid": true, "mode": mode, "profile": profile }))
     };
-    let protocol = if literal {
+    let protocol = if studio {
+        "luma.cad.living-ir-studio/1"
+    } else if literal {
         "luma.cad.living-ir-command/1"
     } else if bridge {
         "luma.cad.living-ir-plan/1"
@@ -167,6 +185,6 @@ pub fn run(args: &[String]) -> ExitCode {
 fn usage() -> (u8, serde_json::Value) {
     (
         2,
-        json!({ "code": "CadCheckUsage", "message": "Usage: luma cad check BUNDLE.json --mode recipe|command, luma cad plan|living-ir BUNDLE.json --mode recipe, or luma cad living-ir-command INPUT.json --mode command" }),
+        json!({ "code": "CadCheckUsage", "message": "Usage: luma cad check BUNDLE.json --mode recipe|command, luma cad plan|living-ir BUNDLE.json --mode recipe, or luma cad living-ir-command|living-ir-studio INPUT.json --mode command" }),
     )
 }

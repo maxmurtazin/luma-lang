@@ -6,6 +6,7 @@ pub mod host;
 pub use luma_host_api as host_api;
 pub mod runtime;
 pub mod semantic;
+pub mod studio;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Span {
     pub start: usize,

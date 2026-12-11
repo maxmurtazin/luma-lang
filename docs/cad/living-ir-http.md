@@ -46,3 +46,39 @@ Canonical HIR. The operator envelope retains the Luma source digest for local
 provenance. Existing direct SQLite integrations use their own contracts.
 
 [Core SDK and operator instructions](https://github.com/maxmurtazin/living-ir-core/blob/main/docs/api/API-05-LUMA-MCP.md)
+
+## Graded Studio lattice
+
+For a multi-part project, use `studio.preview()` and `studio.commit()`
+in command mode. The [preview SourceBundle](../../examples/cad/living-ir-studio-preview.json)
+and [commit SourceBundle](../../examples/cad/living-ir-studio-commit.json)
+each contain one typed operation. The host accepts a portable
+`living.lattice.graded-layout/v1` recipe for the active native Box or
+Z cylinder. Native Core validates the recipe, matches stock shape and
+bounds, and checks both project and document revisions.
+
+The input to the CLI has two JSON fields. Put the versioned SourceBundle in
+`source`. In `context`, set:
+
+- `project_id`, `document_id` and `stock_id` to the project, Part and its
+  active native stock UUIDs. Use a fresh UUID for `feature_id`.
+- `project_revision`, `document_revision` and `source_definition_hash`
+  to the pinned project and Part state.
+- `recipe` to the exported Studio recipe JSON object.
+- `approval` to null for preview. For commit, use the same context and
+  supply `approval` with the preview's `feature_id` and `layout_hash`
+  and a fresh 32-character hexadecimal `request_id`. Keep that ID and
+  request body for receipt recovery.
+
+```sh
+luma cad living-ir-studio preview-input.json --mode command
+luma cad living-ir-studio commit-input.json --mode command
+```
+
+The versioned result carries `method`, `path`, `body` and the admitted
+`source_digest`. Submit the result body to the indicated native endpoint
+with the same authenticated project lease and incarnation used to read the
+Part. Preview produces a phase grid without a write. After reviewing it,
+prepare and submit the separate commit proposal. Luma prepares requests
+locally, and the authenticated Core client performs the transaction.
+[Native Studio request and receipt contract](https://github.com/maxmurtazin/living-ir-core/blob/main/docs/lattice/LATTICE-STUDIO-COMMIT.md).

@@ -1,0 +1,8 @@
+{
+  "bundle_version": 1,
+  "entry": "commit.luma",
+  "files": {
+    "commit.luma": "use studio\nstudio.commit()\n"
+  },
+  "source_digest": "sha256:f5e0995a7cc12ef93c26b7c105c96b7d3eb5fe346c04c99b356e0675dd09f2a0"
+}
