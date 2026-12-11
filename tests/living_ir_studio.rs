@@ -20,7 +20,10 @@ fn context(approval: Value) -> Context {
         "project_revision": 5,
         "document_revision": 2,
         "source_definition_hash": "1".repeat(64),
-        "recipe": {"schema": "living.lattice.graded-layout/v1"},
+        "recipe": {
+            "schema": "living.lattice.graded-layout/v1",
+            "gradient": {"start_stretch":0.55,"end_stretch":1.7,"radius_scale":{"start":0.6,"end":1.8}},
+        },
         "approval": approval,
     }))
     .unwrap()
@@ -50,6 +53,10 @@ fn studio_preview_and_commit_share_the_pinned_native_command() {
     assert_eq!(commit["body"]["request_id"], request_id);
     let mut command = preview["body"]["command"].clone();
     assert_eq!(command["intent"]["layout_hash"], "");
+    assert_eq!(
+        command["intent"]["recipe"]["gradient"]["radius_scale"],
+        json!({"start": 0.6, "end": 1.8})
+    );
     command["intent"]["layout_hash"] = json!(hash);
     assert_eq!(commit["body"]["action"]["studio_lattice"], command);
     assert_eq!(

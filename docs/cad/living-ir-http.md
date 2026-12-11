@@ -64,7 +64,8 @@ The input to the CLI has two JSON fields. Put the versioned SourceBundle in
   active native stock UUIDs. Use a fresh UUID for `feature_id`.
 - `project_revision`, `document_revision` and `source_definition_hash`
   to the pinned project and Part state.
-- `recipe` to the exported Studio recipe JSON object.
+- `recipe` to the exported Studio recipe JSON object. The recipe may include
+  `gradient.radius_scale` for the two endpoint radius multipliers.
 - `approval` to null for preview. For commit, use the same context and
   supply `approval` with the preview's `feature_id` and `layout_hash`
   and a fresh 32-character hexadecimal `request_id`. Keep that ID and
