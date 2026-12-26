@@ -166,7 +166,10 @@ pub fn prepare(bundle: &host::SourceBundle, context: Context) -> Result<Json, St
         || !(1..=9_007_199_254_740_991).contains(&context.project_revision)
         || !(1..=context.project_revision).contains(&context.document_revision)
         || !lowercase_hex(&context.source_definition_hash, 64)
-        || context.recipe["schema"] != "living.lattice.graded-layout/v1"
+        || !matches!(
+            context.recipe["schema"].as_str(),
+            Some("living.lattice.graded-layout/v1" | "living.lattice.hole-graded-layout/v1")
+        )
     {
         return Err(invalid(
             "Expected a pinned Part, native stock and graded Studio recipe",

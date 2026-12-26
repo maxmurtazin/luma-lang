@@ -54,8 +54,10 @@ in command mode. The [preview SourceBundle](../../examples/cad/living-ir-studio-
 and [commit SourceBundle](../../examples/cad/living-ir-studio-commit.json)
 each contain one typed operation. The host accepts a portable
 `living.lattice.graded-layout/v1` recipe for the active native Box or
-Z cylinder. Native Core validates the recipe, matches stock shape and
-bounds, and checks both project and document revisions.
+Z cylinder. For a plate with four native through-holes, use
+`living.lattice.hole-graded-layout/v1` and set `stock_id` to the last Hole
+in the chain. Native Core validates the recipe, checks stock geometry
+and verifies both project and document revisions.
 
 The input to the CLI has two JSON fields. Put the versioned SourceBundle in
 `source`. In `context`, set:

@@ -12,6 +12,16 @@ fn bundle(source: &str) -> SourceBundle {
 }
 
 fn context(approval: Value) -> Context {
+    context_with_recipe(
+        approval,
+        json!({
+            "schema": "living.lattice.graded-layout/v1",
+            "gradient": {"start_stretch":0.55,"end_stretch":1.7,"radius_scale":{"start":0.6,"end":1.8}},
+        }),
+    )
+}
+
+fn context_with_recipe(approval: Value, recipe: Value) -> Context {
     serde_json::from_value(json!({
         "project_id": "00000000-0000-4000-8000-000000000001",
         "document_id": "00000000-0000-4000-8000-000000000002",
@@ -20,10 +30,7 @@ fn context(approval: Value) -> Context {
         "project_revision": 5,
         "document_revision": 2,
         "source_definition_hash": "1".repeat(64),
-        "recipe": {
-            "schema": "living.lattice.graded-layout/v1",
-            "gradient": {"start_stretch":0.55,"end_stretch":1.7,"radius_scale":{"start":0.6,"end":1.8}},
-        },
+        "recipe": recipe,
         "approval": approval,
     }))
     .unwrap()
@@ -74,4 +81,37 @@ fn studio_rejects_unapproved_commit_and_mixed_effects() {
     }))).is_err());
     let both = bundle("use studio\nstudio.preview()\nstudio.commit()\n");
     assert!(prepare(&both, context(Value::Null)).is_err());
+}
+
+#[test]
+fn studio_passes_native_radial_recipe_to_preview_and_commit() {
+    let recipe = json!({
+        "schema": "living.lattice.hole-graded-layout/v1",
+        "case": {"schema": "living.lattice.case/v1"},
+        "holes": [
+            "00000000-0000-4000-8000-000000000011",
+            "00000000-0000-4000-8000-000000000012",
+            "00000000-0000-4000-8000-000000000013",
+            "00000000-0000-4000-8000-000000000003",
+        ],
+        "protection_m":0.001,"near_radius_m":0.0015,"far_radius_m":0.0007,"transition_m":0.005
+    });
+    let preview = prepare(
+        &bundle("use studio\nstudio.preview()\n"),
+        context_with_recipe(Value::Null, recipe.clone()),
+    )
+    .unwrap();
+    let mut command = preview["body"]["command"].clone();
+    assert_eq!(command["intent"]["recipe"], recipe);
+    let digest = "2".repeat(64);
+    let commit = prepare(
+        &bundle("use studio\nstudio.commit()\n"),
+        context_with_recipe(
+            json!({"feature_id": FEATURE, "layout_hash": digest, "request_id": "3".repeat(32)}),
+            recipe,
+        ),
+    )
+    .unwrap();
+    command["intent"]["layout_hash"] = json!(digest);
+    assert_eq!(commit["body"]["action"]["studio_lattice"], command);
 }
